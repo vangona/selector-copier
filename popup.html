@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Selector Copier</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Selector Copier</h1>
+      <button id="settingsBtn" class="icon-btn" title="설정">⚙️</button>
+    </div>
+
+    <div class="section">
+      <label for="selector">CSS 선택자</label>
+      <div class="input-group">
+        <input type="text" id="selector" placeholder=".product-card, #item-list > li">
+        <button id="inspectorBtn" class="btn-inspector" title="요소 선택">🎯</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <label for="dataType">데이터 타입</label>
+      <select id="dataType">
+        <option value="text">Text (innerText)</option>
+        <option value="html">HTML (outerHTML)</option>
+        <option value="attribute">Attribute</option>
+      </select>
+    </div>
+
+    <div class="section attribute-section" id="attributeSection" style="display: none;">
+      <label for="attribute">속성 이름</label>
+      <input type="text" id="attribute" placeholder="href, src, data-id 등">
+    </div>
+
+    <div class="section">
+      <label for="outputFormat">출력 형식</label>
+      <select id="outputFormat">
+        <option value="plain">Plain Text (줄바꿈)</option>
+        <option value="tab">Tab Separated</option>
+        <option value="json">JSON Array</option>
+        <option value="csv">CSV</option>
+      </select>
+    </div>
+
+    <div class="button-group">
+      <button id="extractBtn" class="btn-primary">추출 & 복사</button>
+    </div>
+
+    <div class="section preview-section">
+      <div class="preview-header">
+        <label>미리보기</label>
+        <span id="countLabel" class="count-label"></span>
+      </div>
+      <div id="preview" class="preview"></div>
+    </div>
+
+    <div class="footer">
+      <a href="#" id="openOptions">고급 설정 (스키마 & 단축키)</a>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

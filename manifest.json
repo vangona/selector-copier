@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "Selector Copier",
+  "version": "1.0.0",
+  "description": "Extract and copy data from web pages using CSS selectors",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting",
+    "clipboardWrite"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Selector Copier"
+  },
+  "options_page": "options.html",
+  "commands": {
+    "copy-by-selector": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+C",
+        "mac": "Command+Shift+C"
+      },
+      "description": "Copy data using saved selectors"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

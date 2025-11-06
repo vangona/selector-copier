@@ -53,8 +53,18 @@ function setupEventListeners() {
  * Get current tab
  */
 async function getCurrentTab() {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  currentTabId = tab?.id;
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    currentTabId = tab?.id;
+
+    // Check if tab is valid
+    if (!currentTabId) {
+      showPreview('활성 탭을 찾을 수 없습니다.', 'error');
+    }
+  } catch (error) {
+    console.error('Error getting current tab:', error);
+    showPreview('탭 정보를 가져올 수 없습니다.', 'error');
+  }
 }
 
 /**
@@ -111,12 +121,6 @@ async function handleExtract() {
     // Show preview
     showPreview(formattedData, 'success');
     countLabel.textContent = `${response.data.length}개 항목`;
-
-    // Show toast in page
-    await chrome.tabs.sendMessage(currentTabId, {
-      action: 'showToast',
-      message: `${response.data.length}개 항목 복사됨`
-    });
 
   } catch (error) {
     console.error('Extract error:', error);

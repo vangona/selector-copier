@@ -2,6 +2,25 @@
 // Handles keyboard shortcuts and coordinates between tabs
 
 /**
+ * Extract domain from URL safely
+ */
+function extractDomain(url) {
+  try {
+    const urlObj = new URL(url);
+
+    // Only allow http and https protocols
+    if (urlObj.protocol !== 'http:' && urlObj.protocol !== 'https:') {
+      return null;
+    }
+
+    return urlObj.hostname;
+  } catch (error) {
+    console.error('Error extracting domain from URL:', url, error);
+    return null;
+  }
+}
+
+/**
  * Listen for keyboard command
  */
 chrome.commands.onCommand.addListener((command) => {
@@ -23,8 +42,22 @@ async function executeCopyBySelector() {
       return;
     }
 
-    // Get current domain
-    const domain = new URL(tab.url).hostname;
+    // Get current domain (with error handling)
+    const domain = extractDomain(tab.url);
+
+    // Check if this is a special page where extensions can't run
+    if (!domain) {
+      await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        func: () => {
+          alert('이 페이지에서는 확장 프로그램을 사용할 수 없습니다.\\n\\n일반 웹페이지(http:// 또는 https://)에서 시도해주세요.');
+        }
+      }).catch(() => {
+        // If script injection fails, just log the error
+        console.error('Cannot execute on this page (special URL)');
+      });
+      return;
+    }
 
     // Load settings
     const settings = await loadSettings(domain);
@@ -54,10 +87,37 @@ async function executeCopyBySelector() {
       await chrome.scripting.executeScript({
         target: { tabId: tab.id },
         func: (count) => {
-          // Assuming showToast is available in content script
-          if (typeof showToast === 'function') {
-            showToast(`${count}개 항목 복사됨`);
+          // Create toast notification
+          const existingToast = document.getElementById('selector-copier-toast');
+          if (existingToast) {
+            existingToast.remove();
           }
+
+          const toast = document.createElement('div');
+          toast.id = 'selector-copier-toast';
+          toast.textContent = `${count}개 항목 복사됨`;
+          toast.style.cssText = `
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: #4caf50;
+            color: white;
+            padding: 16px 24px;
+            border-radius: 4px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+            z-index: 2147483647;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+          `;
+
+          document.body.appendChild(toast);
+
+          setTimeout(() => {
+            toast.style.transition = 'opacity 0.3s';
+            toast.style.opacity = '0';
+            setTimeout(() => toast.remove(), 300);
+          }, 3000);
         },
         args: [response.count]
       });

@@ -7,6 +7,10 @@ const fieldDelimiter = document.getElementById('fieldDelimiter');
 const recordDelimiter = document.getElementById('recordDelimiter');
 const includeHeader = document.getElementById('includeHeader');
 const domainSpecific = document.getElementById('domainSpecific');
+const domainInput = document.getElementById('domainInput');
+const domainSection = document.getElementById('domainSection');
+const domainListSection = document.getElementById('domainListSection');
+const domainList = document.getElementById('domainList');
 const saveBtn = document.getElementById('saveBtn');
 const resetBtn = document.getElementById('resetBtn');
 const statusMessage = document.getElementById('statusMessage');
@@ -30,40 +34,46 @@ saveBtn.addEventListener('click', saveSettings);
 // Reset button handler
 resetBtn.addEventListener('click', resetSettings);
 
+// Domain-specific checkbox handler
+domainSpecific.addEventListener('change', handleDomainSpecificChange);
+
+/**
+ * Handle domain-specific checkbox change
+ */
+function handleDomainSpecificChange() {
+  if (domainSpecific.checked) {
+    domainSection.style.display = 'block';
+    domainListSection.style.display = 'block';
+  } else {
+    domainSection.style.display = 'none';
+    domainListSection.style.display = 'none';
+  }
+}
+
 /**
  * Load settings from chrome.storage.sync
  */
 async function loadSettings() {
   try {
-    // Get current tab to determine domain
-    const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-    const currentDomain = tabs[0] ? new URL(tabs[0].url).hostname : null;
-
     // Load settings
     chrome.storage.sync.get(['settings', 'domainSettings'], (result) => {
       const globalSettings = result.settings || defaultSettings;
       const domainSettings = result.domainSettings || {};
 
-      // Check if domain-specific settings exist for current domain
-      let settings = globalSettings;
-      if (currentDomain && domainSettings[currentDomain]) {
-        settings = domainSettings[currentDomain];
-        domainSpecific.checked = true;
-      }
+      // Populate form fields with global settings by default
+      containerSelector.value = globalSettings.containerSelector || '';
+      fieldSchema.value = globalSettings.fieldSchema || '';
+      fieldDelimiter.value = globalSettings.fieldDelimiter || '\\t';
+      recordDelimiter.value = globalSettings.recordDelimiter || '\\n';
+      includeHeader.checked = globalSettings.includeHeader !== false;
+      domainSpecific.checked = false;
 
-      // Populate form fields
-      containerSelector.value = settings.containerSelector || '';
-      fieldSchema.value = settings.fieldSchema || '';
-      fieldDelimiter.value = settings.fieldDelimiter || '\\t';
-      recordDelimiter.value = settings.recordDelimiter || '\\n';
-      includeHeader.checked = settings.includeHeader !== false;
+      // Display saved domain list
+      displayDomainList(domainSettings);
 
-      // Domain-specific checkbox reflects if we loaded domain settings
-      if (currentDomain && domainSettings[currentDomain]) {
-        domainSpecific.checked = true;
-      } else {
-        domainSpecific.checked = settings.domainSpecific || false;
-      }
+      // Hide domain section by default
+      domainSection.style.display = 'none';
+      domainListSection.style.display = 'none';
     });
   } catch (error) {
     console.error('Error loading settings:', error);
@@ -72,14 +82,90 @@ async function loadSettings() {
 }
 
 /**
+ * Display list of saved domains
+ */
+function displayDomainList(domainSettings) {
+  domainList.innerHTML = '';
+
+  const domains = Object.keys(domainSettings);
+
+  if (domains.length === 0) {
+    domainList.innerHTML = '<p class="no-domains">저장된 도메인 설정이 없습니다.</p>';
+    return;
+  }
+
+  domains.forEach((domain) => {
+    const domainItem = document.createElement('div');
+    domainItem.className = 'domain-item';
+
+    const domainName = document.createElement('span');
+    domainName.className = 'domain-name';
+    domainName.textContent = domain;
+
+    const buttonGroup = document.createElement('div');
+    buttonGroup.className = 'domain-buttons';
+
+    const loadBtn = document.createElement('button');
+    loadBtn.className = 'btn-small btn-load';
+    loadBtn.textContent = '불러오기';
+    loadBtn.onclick = () => loadDomainSettings(domain, domainSettings[domain]);
+
+    const deleteBtn = document.createElement('button');
+    deleteBtn.className = 'btn-small btn-delete';
+    deleteBtn.textContent = '삭제';
+    deleteBtn.onclick = () => deleteDomainSettings(domain);
+
+    buttonGroup.appendChild(loadBtn);
+    buttonGroup.appendChild(deleteBtn);
+
+    domainItem.appendChild(domainName);
+    domainItem.appendChild(buttonGroup);
+
+    domainList.appendChild(domainItem);
+  });
+}
+
+/**
+ * Load settings for specific domain
+ */
+function loadDomainSettings(domain, settings) {
+  containerSelector.value = settings.containerSelector || '';
+  fieldSchema.value = settings.fieldSchema || '';
+  fieldDelimiter.value = settings.fieldDelimiter || '\\t';
+  recordDelimiter.value = settings.recordDelimiter || '\\n';
+  includeHeader.checked = settings.includeHeader !== false;
+  domainSpecific.checked = true;
+  domainInput.value = domain;
+
+  // Show domain section
+  domainSection.style.display = 'block';
+  domainListSection.style.display = 'block';
+
+  showStatus(`${domain} 설정을 불러왔습니다.`, 'success');
+}
+
+/**
+ * Delete domain-specific settings
+ */
+function deleteDomainSettings(domain) {
+  if (confirm(`${domain}의 설정을 삭제하시겠습니까?`)) {
+    chrome.storage.sync.get(['domainSettings'], (result) => {
+      const domainSettings = result.domainSettings || {};
+      delete domainSettings[domain];
+
+      chrome.storage.sync.set({ domainSettings }, () => {
+        showStatus(`${domain} 설정이 삭제되었습니다.`, 'success');
+        displayDomainList(domainSettings);
+      });
+    });
+  }
+}
+
+/**
  * Save settings to chrome.storage.sync
  */
 async function saveSettings() {
   try {
-    // Get current tab for domain
-    const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-    const currentDomain = tabs[0] ? new URL(tabs[0].url).hostname : null;
-
     // Collect form data
     const settings = {
       containerSelector: containerSelector.value.trim(),
@@ -111,14 +197,29 @@ async function saveSettings() {
     }
 
     // Save based on domain-specific preference
-    if (domainSpecific.checked && currentDomain) {
+    if (domainSpecific.checked) {
+      const domain = domainInput.value.trim();
+
+      if (!domain) {
+        showStatus('도메인을 입력해주세요.', 'error');
+        return;
+      }
+
+      // Validate domain format (basic check)
+      if (!isValidDomain(domain)) {
+        showStatus('유효한 도메인을 입력해주세요. (예: example.com, www.example.com)', 'error');
+        return;
+      }
+
       // Save to domain-specific settings
       chrome.storage.sync.get(['domainSettings'], (result) => {
         const domainSettings = result.domainSettings || {};
-        domainSettings[currentDomain] = settings;
+        domainSettings[domain] = settings;
 
         chrome.storage.sync.set({ domainSettings }, () => {
-          showStatus(`설정이 저장되었습니다 (도메인: ${currentDomain})`, 'success');
+          showStatus(`설정이 저장되었습니다 (도메인: ${domain})`, 'success');
+          // Refresh domain list
+          displayDomainList(domainSettings);
         });
       });
     } else {
@@ -134,6 +235,15 @@ async function saveSettings() {
 }
 
 /**
+ * Validate domain format
+ */
+function isValidDomain(domain) {
+  // Basic domain validation
+  const domainRegex = /^([a-z0-9]+(-[a-z0-9]+)*\.)+[a-z]{2,}$/i;
+  return domainRegex.test(domain);
+}
+
+/**
  * Reset settings to defaults
  */
 function resetSettings() {
@@ -144,6 +254,11 @@ function resetSettings() {
     recordDelimiter.value = '\\n';
     includeHeader.checked = true;
     domainSpecific.checked = false;
+    domainInput.value = '';
+
+    // Hide domain section
+    domainSection.style.display = 'none';
+    domainListSection.style.display = 'none';
 
     showStatus('설정이 초기화되었습니다. 저장 버튼을 눌러 저장하세요.', 'success');
   }

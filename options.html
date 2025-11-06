@@ -172,6 +172,82 @@
       background-color: #e0e0e0;
       margin: 30px 0;
     }
+
+    .domain-section {
+      margin-top: 15px;
+      padding: 15px;
+      background-color: #f8f9fa;
+      border-radius: 4px;
+      border: 1px solid #e0e0e0;
+    }
+
+    .domain-list-section {
+      margin-top: 30px;
+      padding: 20px;
+      background-color: #f8f9fa;
+      border-radius: 4px;
+    }
+
+    .domain-list-section h2 {
+      font-size: 16px;
+      margin-bottom: 15px;
+      color: #333;
+    }
+
+    .domain-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px;
+      background-color: white;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      margin-bottom: 10px;
+    }
+
+    .domain-name {
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      font-weight: 500;
+      color: #333;
+    }
+
+    .domain-buttons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-small {
+      padding: 6px 12px;
+      font-size: 12px;
+      border-radius: 3px;
+    }
+
+    .btn-load {
+      background-color: #4285f4;
+      color: white;
+    }
+
+    .btn-load:hover {
+      background-color: #357ae8;
+    }
+
+    .btn-delete {
+      background-color: #dc3545;
+      color: white;
+    }
+
+    .btn-delete:hover {
+      background-color: #c82333;
+    }
+
+    .no-domains {
+      color: #666;
+      font-size: 13px;
+      font-style: italic;
+      text-align: center;
+      padding: 20px;
+    }
   </style>
 </head>
 <body>
@@ -240,8 +316,17 @@ image=img|attr:src"></textarea>
         <label for="domainSpecific" style="margin: 0;">도메인별 설정 사용 (Domain-Specific Settings)</label>
       </div>
       <div class="example-box">
-        <pre>활성화 시: 현재 도메인(탭)에 대해서만 설정이 저장됩니다.
+        <pre>활성화 시: 특정 도메인에 대한 설정을 저장합니다.
 비활성화 시: 모든 사이트에 동일한 설정이 적용됩니다.</pre>
+      </div>
+
+      <!-- Domain input section (hidden by default) -->
+      <div class="domain-section" id="domainSection" style="display: none;">
+        <label>
+          도메인 이름
+          <span class="label-description">설정을 적용할 도메인을 입력하세요 (예: www.example.com, example.com)</span>
+        </label>
+        <input type="text" id="domainInput" placeholder="www.example.com">
       </div>
     </div>
 
@@ -251,6 +336,12 @@ image=img|attr:src"></textarea>
     </div>
 
     <div class="status-message" id="statusMessage"></div>
+
+    <!-- Domain list section -->
+    <div class="domain-list-section" id="domainListSection" style="display: none;">
+      <h2>저장된 도메인 설정</h2>
+      <div id="domainList"></div>
+    </div>
   </div>
 
   <script src="options.js"></script>
